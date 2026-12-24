@@ -1,0 +1,5 @@
+# Both functions are called without a Supabase login token, and check access themselves.
+[functions.create-payment]
+verify_jwt = false
+[functions.youpi-webhook]
+verify_jwt = false

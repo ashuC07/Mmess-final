@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/tiro-devanagari-marathi@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/manrope@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/manrope@5/600.css">
+<title>Matoshree Scanner</title>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#17080f">
+<link rel="stylesheet" href="../theme.css">
+<style>
+main{max-width:460px}
+#result{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:24px;font-size:1.25rem;color:#fff}
+#result.ok{background:radial-gradient(circle,#24764a,#0d3521)}#result.no{background:radial-gradient(circle,#a3263a,#4a0c18)}
+#mark{font-size:5rem;line-height:1}
+#result h2{font-size:2.6rem;margin:0}#result button{margin-top:28px;padding:15px 44px;font-size:1.1rem}
+#reader{border-radius:14px;overflow:hidden}
+</style>
+</head>
+<body>
+<header><h1>Scanner</h1><div class="row"><a href="../admin.html">Admin</a><button id="logout" class="light small hidden">Log out</button></div></header>
+<div id="demo" class="demo hidden">Demo mode: sample data</div>
+<main>
+<form id="login" class="card narrow hidden"><h2>Admin login</h2>
+  <label>Email<input id="email" type="email" required></label><label>Password<input id="password" type="password" required></label>
+  <button>Log in</button> <p id="msg" class="bad"></p></form>
+<div id="app" class="hidden">
+  <div class="stats"><div class="card"><label>Lunch today</label><div class="stat" id="nL">0</div></div><div class="card"><label>Dinner today</label><div class="stat" id="nD">0</div></div></div>
+  <div class="card hidden" id="demoBox"><label>Test as if the time is<select id="pretend"><option value="">The real time</option><option value="lunch">Lunch time</option><option value="dinner">Dinner time</option></select></label></div>
+  <div class="card"><h2>Scan QR</h2><div id="reader"></div><p id="hint"></p>
+    <div class="row"><button id="camera">Start camera</button></div>
+    <label>Or choose a photo of the QR<input type="file" id="photo" accept="image/*"></label><div id="photoBox" class="hidden"></div></div>
+  <div class="card"><h2>No phone? Find the student</h2><label>Name or roll no.<input id="find" autocomplete="off"></label><ul class="list" id="found"></ul></div>
+</div>
+</main>
+<div id="result" class="hidden" role="alert"><div id="mark"></div><h2 id="rTitle"></h2><div id="rName"></div><div id="rInfo"></div><button id="next">Scan next</button></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<script src="../config.js"></script>
+<script src="../api.js"></script>
+<script src="../ui.js"></script>
+<script src="scanner.js"></script>
+</body>
+</html>

@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/tiro-devanagari-marathi@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/manrope@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/manrope@5/600.css">
+<title>Matoshree Admin</title>
+<link rel="stylesheet" href="theme.css">
+</head>
+<body>
+<header><h1>मातोश्री</h1><div class="row"><a href="index.html">Home page</a><a href="scanner/index.html">Scanner</a><button id="logout" class="light small hidden">Log out</button></div></header>
+<div id="demo" class="demo hidden">Demo mode: sample data, saved only in this browser. <button class="light small" id="reset">Reset demo</button></div>
+<main>
+<form id="login" class="card narrow hidden">
+  <h2>Admin login</h2>
+  <label>Email<input id="email" type="email" required></label>
+  <label>Password<input id="password" type="password" required></label>
+  <button>Log in</button> <p id="loginMsg" class="bad"></p>
+</form>
+<div id="app" class="hidden">
+<nav class="tabs" role="tablist">
+  <button data-tab="overview">Overview</button><button data-tab="members">Members</button><button data-tab="payments">Payments</button>
+  <button data-tab="menu">Menu and notices</button><button data-tab="reviews">Reviews</button><button data-tab="settings">Settings</button>
+</nav>
+
+<section data-page="overview">
+  <div class="stats" id="planStats"></div>
+  <div class="stats" id="stats"></div>
+  <div class="card"><h2>Meals in the last 7 days</h2><p class="legend"><i class="lunch"></i>Lunch<i class="dinner"></i>Dinner</p>
+    <div class="chart" id="chart"></div><div class="axis" id="axis"></div>
+    <details><summary>See as table</summary><table id="chartTable"></table></details></div>
+  <div class="two">
+    <div class="card"><h2>Plans ending soon</h2><ul class="list" id="expiring"></ul></div>
+    <div class="card"><h2>Recent meals today</h2><ul class="list" id="recent"></ul></div>
+  </div>
+  <p id="holidayNote" class="bad hidden">Today is a mess holiday, so no meals are expected.</p>
+  <div class="two">
+    <div class="card"><h2 id="lunchLeftTitle">Not had lunch</h2><ul class="list" id="lunchLeft"></ul></div>
+    <div class="card"><h2 id="dinnerLeftTitle">Not had dinner</h2><ul class="list" id="dinnerLeft"></ul></div>
+  </div>
+</section>
+
+<section data-page="members">
+  <form id="memberForm" class="card">
+    <h2 id="formTitle">Add member</h2>
+    <input type="hidden" id="id">
+    <div class="grid">
+      <label>Name<input id="name" required></label>
+      <label>Phone (10 digits)<input id="phone" inputmode="numeric" pattern="[0-9]{10}"></label>
+      <label>Roll no.<input id="roll_no"></label>
+      <label>Tag (college or other)<input id="tag" list="tagList" maxlength="40" autocomplete="off" placeholder="e.g. college name"><datalist id="tagList"></datalist></label>
+      <label>Plan<select id="meals_per_day"><option value="2">2 times a day</option><option value="1">1 time a day</option></select></label>
+      <label id="slotBox">Which meal<select id="one_meal_slot"><option value="lunch">Lunch only</option><option value="dinner">Dinner only</option><option value="any">Either one (lunch or dinner)</option></select></label>
+      <label>Start date<input id="start_date" type="date" required></label>
+      <label>End date<input id="end_date" type="date" required></label>
+      <label>Plan fee (₹)<input id="fee" type="number" min="0" step="any" required></label>
+      <label class="paidBox">Paid by<select id="method"><option>Cash</option><option>UPI</option><option>Card</option><option>Bank transfer</option></select></label>
+      <label class="paidBox"><span id="amountLabel">Amount paid now (₹)</span><input id="amount" type="number" min="0" step="any"></label>
+    </div>
+    <p id="left" aria-live="polite"></p>
+    <button id="saveMember">Save member</button> <button type="button" id="cancel" class="light">Clear</button>
+  </form>
+  <div class="card">
+    <div class="grid"><label>Search<input id="search" placeholder="Name, roll, phone or tag"></label>
+      <label>Tag<select id="tagFilter"></select></label>
+      <label>Show<select id="filter"><option value="all">All members</option><option value="Active">Active</option><option value="Expired">Expired</option><option value="Stopped">Stopped</option><option value="Due">Money left to pay</option></select></label></div>
+    <div class="scroll"><table><thead><tr><th>Member</th><th>Plan</th><th>Valid</th><th>Payment</th><th>Today</th><th>Actions</th></tr></thead><tbody id="rows"></tbody></table></div>
+    <div class="row"><button class="light" data-csv="members">Export members</button></div>
+  </div>
+</section>
+
+<section data-page="payments">
+  <div class="stats" id="money"></div>
+  <div class="card"><h2>Waiting for your check</h2><p><small>Approve only after you see the money in your bank or UPI app.</small></p><ul class="list" id="requests"></ul></div>
+  <div class="card"><div class="scroll"><table><thead><tr><th>Date</th><th>Member</th><th>Amount</th><th>Paid by</th></tr></thead><tbody id="payRows"></tbody></table></div>
+    <div class="row"><button class="light" data-csv="payments">Export payments</button></div></div>
+</section>
+
+<section data-page="menu">
+  <form id="menuForm" class="card"><h2>Weekly menu</h2><p><small>Separate dishes with commas. This shows on the home page and student cards.</small></p><div id="menuRows"></div><button>Save menu</button></form>
+  <div class="two">
+    <div class="card"><h2>Notices</h2><form id="noticeForm"><label>Message<input id="nMsg" maxlength="140" required></label><label>Show until<input id="nUntil" type="date" required></label><button>Post notice</button></form><ul class="list" id="notices"></ul></div>
+    <div class="card"><h2>Mess holidays</h2><form id="holidayForm"><label>Date<input id="hDay" type="date" required></label><label>Reason<input id="hNote" maxlength="80"></label><button>Add holiday</button></form><ul class="list" id="holidays"></ul></div>
+  </div>
+</section>
+
+<section data-page="reviews"><div class="stats" id="rateStats"></div><div class="card"><h2>What students said</h2><ul class="list" id="reviews"></ul></div></section>
+
+<section data-page="settings">
+  <form id="timeForm" class="card"><h2>Meal timings</h2><div class="grid">
+    <label>Lunch from<input type="time" id="lunch_start" required></label><label>Lunch to<input type="time" id="lunch_end" required></label>
+    <label>Dinner from<input type="time" id="dinner_start" required></label><label>Dinner to<input type="time" id="dinner_end" required></label>
+  </div><button>Save timings</button></form>
+  <form id="payForm" class="card"><h2>Online payment</h2><div class="grid">
+    <label>Pay button on student cards<select id="online_pay"><option value="false">Off</option><option value="true">On</option></select></label>
+    <label>Price, 1 meal a day (₹ per month)<input id="price_one" type="number" min="0" step="1" required></label>
+    <label>Price, 2 meals a day (₹ per month)<input id="price_two" type="number" min="0" step="1" required></label>
+  </div><button>Save payment settings</button></form>
+</section>
+</div>
+</main>
+<dialog id="upiBox"><h2 id="upiTitle"></h2><p>Let the student scan and pay, then type the UPI reference. Approve it under Payments after you see the money.</p>
+  <div class="row"><a id="upiPay" class="paybtn" target="_blank" rel="noopener"></a><button id="upiWa" class="light">WhatsApp</button><button id="upiCopy" class="light">Copy link</button><button id="upiClose" class="light">Close</button></div></dialog>
+<dialog id="qrBox"><h2 id="qrName"></h2><div id="dqr" class="qrframe"></div>
+  <p id="qrDue"></p><div class="row"><button id="qrUpi">Pay by UPI</button><button id="open">Open card</button><button id="wa" class="light">WhatsApp</button><button id="copy" class="light">Copy link</button><button id="close" class="light">Close</button></div></dialog>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="config.js"></script>
+<script src="content.js"></script>
+<script src="api.js"></script>
+<script src="ui.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>

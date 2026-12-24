@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/tiro-devanagari-marathi@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/manrope@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/manrope@5/600.css">
+<title>My Matoshree Card</title>
+<link rel="stylesheet" href="theme.css">
+<style>
+main{max-width:440px}
+.pass{text-align:center;border-color:var(--brass);position:relative;overflow:hidden}
+.pass::after{content:"";position:absolute;top:0;bottom:0;width:60px;left:-90px;background:linear-gradient(90deg,transparent,rgba(236,217,164,.18),transparent);transform:skewX(-18deg);animation:foil 5s ease-in-out infinite}
+@keyframes foil{55%,100%{left:130%}}
+.ring{width:110px;height:110px;border-radius:50%;margin:16px auto;display:grid;place-items:center;background:conic-gradient(var(--brass) var(--p),var(--line) 0)}
+.ring div{width:96px;height:96px;border-radius:50%;background:var(--plum);display:grid;place-content:center;line-height:1.1}
+.ring b{font-size:1.8rem;color:var(--brass2)}
+@media(prefers-reduced-motion:reduce){.pass::after{display:none}}
+</style>
+</head>
+<body>
+<header><h1>मातोश्री</h1><a href="index.html">Home page</a></header>
+<div id="demo" class="demo hidden">Demo mode: sample card</div>
+<main>
+  <div id="notices"></div>
+  <div class="card pass"><h2 id="name">Loading...</h2><div id="status"></div><div id="qr" class="qrframe"></div><div id="ring" class="ring hidden"><div><b id="left"></b><small>days left</small></div></div><p id="plan"></p><p id="balance"></p><button id="pay" class="hidden"></button><p id="payNote"></p></div>
+  <div id="rest" class="hidden">
+    <div class="card"><h2>Today</h2><ul class="list" id="today"></ul></div>
+    <div class="card hidden" id="rateCard"><h2 id="rateTitle"></h2><div class="stars" id="stars"></div><label>Comment (optional)<input id="comment" maxlength="200"></label><button id="send">Send rating</button></div>
+    <div class="card"><h2>Your meals, last 28 days</h2><p class="legend"><i class="lunch"></i>Lunch<i class="dinner"></i>Dinner</p><div class="month" id="month"></div></div>
+  </div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="config.js"></script>
+<script src="content.js"></script>
+<script src="api.js"></script>
+<script src="ui.js"></script>
+<script>
+// the gateway sends the student back without the secret token, so keep it for this tab only
+let token = location.hash.slice(1);
+try { if (token) sessionStorage.setItem("card", token); else if ((token = sessionStorage.getItem("card") || "")) history.replaceState(null, "", "#"+token); } catch {}
+let drawn = false, stars = 0, rateSlot = "";
+for (let i = 1; i <= 5; i++){ const b = document.createElement("button"); b.textContent = "★"; b.setAttribute("aria-label", i+" stars"); b.onclick = () => paint(i); $("#stars").append(b); }
+function paint(n){ stars = n; $$("#stars button").forEach((b,i) => b.classList.toggle("on", i<n)); }
+async function load(){
+  const c = await API.card(token);
+  $("#rest").classList.toggle("hidden", !c);
+  if (!c){ $("#name").textContent = token ? "This card link is not valid" : "Matoshree Mess"; $("#plan").textContent = token ? "Ask the mess admin for your link." : "If you just sent a UPI reference, the admin will check it. Open your own card link to see the status."; $("#qr").classList.add("hidden"); return; }
+  const t = API.day(), info = c.info, holiday = info.holidays.find(h => h.day===t);
+  const state = !c.active ? "Stopped" : c.end_date < t ? "Expired" : "Active";
+  $("#name").textContent = c.name;
+  $("#status").innerHTML = `<span class="tag ${state==="Active"?"good":"bad"}">${state}</span> <small>${esc(c.roll)}</small> ${c.tag ? `<span class="tag label">${esc(c.tag)}</span>` : ""}`;
+  if (!drawn){ drawQR($("#qr"), "MESS:"+token, 220); drawn = true; }
+  const left = Math.max(0, Math.round((Date.parse(c.end_date) - Date.parse(t))/864e5) + 1), total = Math.round((Date.parse(c.end_date) - Date.parse(c.start_date))/864e5) + 1;
+  $("#ring").classList.remove("hidden"); $("#left").textContent = left; $("#ring").style.setProperty("--p", Math.min(100,left/total*100)+"%");
+  $("#plan").textContent = (c.meals===2 ? "2 meals a day" : "1 meal a day" + (c.one_meal_slot==="any"?"":", "+c.one_meal_slot)) + ", valid till " + nice(c.end_date);
+  $("#notices").innerHTML = (holiday ? [`Mess holiday today. ${holiday.note}`] : []).concat(info.notices).map(n => `<div class="card">${esc(n)}</div>`).join("");
+
+  const weekday = (new Date(t+"T00:00:00Z").getUTCDay()+6)%7, row = info.menu.find(x => x.day===weekday);
+  const eaten = c.history.filter(h => h.meal_date===t).map(h => h.slot);
+  $("#today").innerHTML = ["lunch","dinner"].map((k,i) => { const dish = row ? row[k] : (MESS.menu[weekday][i+1]||[]).join(", ") + (MESS.menuIsSample?" (sample)":"");
+    return `<li><span>${k==="lunch"?"Lunch":"Dinner"}, ${clock(info[k][0])} to ${clock(info[k][1])}<br><small>${esc(dish)}</small></span><span class="tag ${eaten.includes(k)?"good":""}">${eaten.includes(k)?"Eaten":"Not yet"}</span></li>`; }).join("");
+
+  const next = eaten.find(s => !c.ratings.some(r => r.slot===s));
+  $("#rateCard").classList.toggle("hidden", !next);
+  if (next && next !== rateSlot){ rateSlot = next; paint(0); $("#comment").value = ""; $("#rateTitle").textContent = "How was " + next + "?"; }
+
+  const pay = c.pay || {}, last = pay.last, waiting = last && last.status === "review";
+  $("#pay").classList.toggle("hidden", !pay.enabled || !c.active || waiting);
+  const money = n => "₹" + Number(n||0).toLocaleString("en-IN");
+  $("#balance").innerHTML = pay.balance > 0 ? `<b class="bad">${money(pay.balance)} left to pay</b>` : `<span class="good">No amount left to pay</span>`;
+  $("#pay").textContent = pay.kind === "due" ? `Pay remaining ${money(pay.amount)} by UPI` : `Pay ${money(pay.amount)} for one more month`;
+  $("#payNote").textContent = waiting ? `Payment sent (reference ${last.utr}). Waiting for the admin to confirm.`
+    : last && last.status === "rejected" ? "Your last payment could not be confirmed. Please talk to the admin."
+    : last && last.status === "approved" ? "Your last online payment was confirmed." : "";
+
+  $("#month").innerHTML = Array.from({length:28}, (_,i) => { const d = API.add(t,i-27), had = c.history.filter(h => h.meal_date===d);
+    return `<div title="${nice(d)}: ${had.map(h=>h.slot).join(", ")||"no meals"}">${+d.slice(8)}<span>${had.map(h => `<i class="${h.slot}"></i>`).join(" ")}</span></div>`; }).join("");
+}
+$("#pay").onclick = async () => {
+  const b = $("#pay"); b.disabled = true;
+  try {
+    const r = await API.startPayment(token);
+    if (r.demo) {
+      const v = await ask({title:"Demo payment", text:"On your real site the YouPI checkout with your UPI QR opens here. Type any 12-digit number.", ok:"Submit reference", fields:[{id:"utr",label:"UPI reference number",required:true}]});
+      if (v) { await API.demoReference(token, v.utr.slice(0,35)); await load(); }
+    } else if (/^https:\/\//.test(r.url)) location.href = r.url;
+    else toast("The payment link is not secure. Tell the admin.");
+  } catch (e) { toast(e.message); }
+  b.disabled = false;
+};
+$("#send").onclick = async () => { if (!stars) return toast("Tap a star first");
+  const ok = await API.rate(token, rateSlot, stars, $("#comment").value.trim()); toast(ok ? "Rating sent" : "Could not send rating"); load(); };
+$("#demo").classList.toggle("hidden", !API.demo);
+addEventListener("hashchange", () => location.reload());
+load(); setInterval(load, 20000);
+</script>
+</body>
+</html>
